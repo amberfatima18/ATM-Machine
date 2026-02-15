@@ -1,0 +1,167 @@
+#include <stdio.h>
+#define TOTALACCOUNTS 3
+#define WITHDRAW_FEE 20
+
+struct accounts{
+char name[100];
+int acctno;
+int password;
+float balance;
+};
+
+void accountinfo (struct accounts a[]){
+FILE *fptr=fopen("accounts.dat", "rb");
+if (fptr==NULL){
+    a[0]=(struct accounts){"SARA",1111, 1234, 5000};
+     a[1]=(struct accounts){"ZARA",2222, 2345, 15000};
+      a[2]=(struct accounts){"CARL",3333, 3456, 25000};
+       fptr = fopen("accounts.dat", "wb");
+        fwrite(a, sizeof(struct accounts), TOTALACCOUNTS, fptr);
+}
+rewind(fptr);
+fread(a, sizeof(struct accounts), TOTALACCOUNTS, fptr);
+fclose(fptr);
+}
+
+void saveaccounts (struct accounts a[]){
+FILE *fptr=fopen("accounts.dat","wb");
+fwrite(a, sizeof(struct accounts), TOTALACCOUNTS, fptr);
+fclose(fptr);
+}
+
+void deposit(struct accounts *acct){
+float amount;
+printf("ENTER THE AMOUNT YOU WANT TO DEPOSIT: ");
+scanf("%f",&amount);
+if(amount<=0){
+    printf("INVALID AMOUNT\n");
+    return;
+}
+    acct->balance+=amount;
+    printf("DEPOSIT SUCCESSFUL.\nYOUR NEW BALANCE IS: %f \n",acct->balance);
+}
+
+void withdraw(struct accounts *acct){
+float amount;
+printf("ENTER THE AMOUNT YOU WANT TO WITHDRAW: ");
+scanf("%f",&amount);
+if(amount <= 0){
+        printf("INVALID AMOUNT\n");
+        return;
+    }
+if(amount + WITHDRAW_FEE > acct->balance){
+printf("INSUFFICIENT BALANCE (Including Rs.%d fee)\n", WITHDRAW_FEE);
+return;
+    }
+ acct->balance -= (amount + WITHDRAW_FEE);
+ printf("\nWITHDRAWAL SUCCESSFUL\n");
+ printf("WITHDRAW AMOUNT : %.2f\n", amount);
+ printf("WITHDRAW FEE    : %d\n", WITHDRAW_FEE);
+ printf("REMAINING BALANCE: %.2f\n", acct->balance);
+}
+
+
+void receipt(struct accounts *acct){
+    printf("\n------ TRANSACTION RECEIPT ------\n");
+    printf("Account Holder : %s\n", acct->name);
+    printf("Account Number : %d\n", acct->acctno);
+    printf("Current Balance: %.2f\n", acct->balance);
+    printf("---------------------------------\n");
+}
+
+void transfer(struct accounts a[], int senderindex){
+int targetaccount;
+float amount;
+int i;
+printf("ENTER THE TARGET ACCOUNT NUMBER: ");
+scanf("%d",&targetaccount);
+for(i=0; i<TOTALACCOUNTS; i++){
+ if(a[i].acctno==targetaccount && i!=senderindex){
+    printf("ENTER AMOUNT TO TRANSFER: ");
+    scanf("%f",&amount);
+
+if(amount<=0 || amount>a[senderindex].balance){
+    printf("INVALID AMOUNT\n");
+    return;
+}
+a[senderindex].balance-=amount;
+a[i].balance+=amount;
+printf("TRANSFER SUCCESSFUL.\n");
+printf("YOUR NEW BALANCE: %.3f \n",a[senderindex].balance);
+return;
+ }
+}
+printf("ACCOUNT NOT FOUND!\n");
+}
+
+void atmmenu(struct accounts a[],int index){
+int choice,cont;
+do{
+    printf("\n-----------ATM MENU-----------\n");
+    printf("1-DEPOSIT\n");
+    printf("2-WITHDRAW\n");
+    printf("3-BALANCE\n");
+    printf("4-TRANSFER MONEY\n");
+    printf("5-TRANSACTION RECIEPT\n");
+    printf("6-exit");
+    printf("\nCHOOSE THE OPTION FROM 1-6: ");
+    scanf("%d",&choice);
+    switch(choice){
+    case 1:
+    deposit(&a[index]);
+    break;
+    case 2:
+        withdraw(&a[index]);
+        break;
+    case 3:
+        printf("CURRENT BALANCE: %.3f\n",a[index].balance);
+        break;
+    case 4:
+        transfer(a,index);
+        break;
+    case 5:
+        printf("\nPRINTING RECIEPT\n");
+        receipt(&a[index]);
+        break;
+    case 6:
+    printf("Successfully EXITED\nTHANKYOU FOR CHOOSING ATM \n");
+    saveaccounts(a);
+    return;
+
+    default:
+        printf("INVALID OPTION :");
+        continue;
+}
+printf("\nDO YOU WANT TO CONTINUE?\n If YES press 1 otherwise press any number to EXIT:\n ");
+        scanf(" %d", &cont);
+
+    } while(cont == 1);
+
+    saveaccounts(a);
+    printf("SESSION ENDED. DATA SAVED.\n");
+
+}
+
+int main(){
+struct accounts
+a[TOTALACCOUNTS];
+int acctno,password;
+int i;
+accountinfo(a);
+ printf("Enter Account Number: ");
+    scanf("%d", &acctno);
+
+    printf("Enter PASSWORD: ");
+    scanf("%d", &password);
+
+    for (i = 0; i < TOTALACCOUNTS; i++) {
+        if (a[i].acctno == acctno && a[i].password == password) {
+            printf("Login successful!\n");
+            atmmenu(a, i);
+        return 0;
+    }
+    }
+    printf("INVALID ACCOUNT NUMBER OR PASSWORD");
+
+return 0;
+}
